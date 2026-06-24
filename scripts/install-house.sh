@@ -25,13 +25,15 @@ if [[ ! -f "$MANIFEST" ]]; then
 fi
 
 # Default to Claude Code (the pilot tool) unless the caller overrides --tool.
-extra_args=("$@")
+# Iterate "$@" directly (not a copied array) so this stays safe under macOS's
+# Bash 3.2 with `set -u`, where expanding an empty array is an "unbound variable".
 has_tool=false
-for arg in "${extra_args[@]}"; do
+for arg in "$@"; do
   [[ "$arg" == "--tool" ]] && has_tool=true
 done
-if [[ "$has_tool" == false ]]; then
-  extra_args=(--tool claude-code "${extra_args[@]}")
-fi
 
-exec "$SCRIPT_DIR/install.sh" --agents-file "$MANIFEST" "${extra_args[@]}"
+if [[ "$has_tool" == true ]]; then
+  exec "$SCRIPT_DIR/install.sh" --agents-file "$MANIFEST" "$@"
+else
+  exec "$SCRIPT_DIR/install.sh" --agents-file "$MANIFEST" --tool claude-code "$@"
+fi
